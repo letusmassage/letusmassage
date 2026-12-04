@@ -25,7 +25,10 @@ i18n
   })
 
 // <html lang> följer valt språk (sätts annars bara statiskt till sv i index.html).
-const syncHtmlLang = (lng: string) => { document.documentElement.lang = lng.split('-')[0] }
+// (Ingen document vid förrenderingen i Node — där gäller index.html:s lang="sv".)
+const syncHtmlLang = (lng: string) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = lng.split('-')[0]
+}
 syncHtmlLang(i18n.resolvedLanguage ?? i18n.language ?? 'sv')
 i18n.on('languageChanged', syncHtmlLang)
 

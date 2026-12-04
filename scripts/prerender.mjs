@@ -1,10 +1,12 @@
 // Postbuild prerender: skapar dist/<route>/index.html med rätt
-// title/description/canonical/og per route. Detta gör att Google och
-// sociala crawlers ser unika meta-tags innan JS körs.
+// title/description/canonical/og per route OCH sidans färdiga innehåll i
+// <div id="root"> (renderat med dist-ssr/entry-server.js). Google, Bing,
+// AI-tjänsternas robotar och sociala crawlers ser då rubriker, text och länkar
+// innan JS körs; klienten hydrerar samma HTML (src/main.tsx).
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { runnerImport } from 'vite'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -303,6 +305,27 @@ if (!existsSync(indexPath)) {
 }
 const template = readFileSync(indexPath, 'utf8')
 
+// Sidornas innehåll: serverbygget av appen (vite build --ssr src/entry-server.tsx).
+const ssrEntry = resolve(__dirname, '..', 'dist-ssr', 'entry-server.js')
+if (!existsSync(ssrEntry)) {
+  console.error('[prerender] dist-ssr/entry-server.js saknas — kör npm run build')
+  process.exit(1)
+}
+const { render } = await import(pathToFileURL(ssrEntry).href)
+const ROOT_EMPTY = '<div id="root"></div>'
+if (!template.includes(ROOT_EMPTY)) {
+  console.error(`[prerender] dist/index.html saknar ${ROOT_EMPTY}`)
+  process.exit(1)
+}
+const withBody = (html, url) => {
+  const body = render(url)
+  if (!body || body.length < 500) {
+    console.error(`[prerender] ${url} renderade nästan inget (${body?.length ?? 0} tecken)`)
+    process.exit(1)
+  }
+  return html.replace(ROOT_EMPTY, `<div id="root">${body}</div>`)
+}
+
 // Mall måste innehålla SEO_HEAD-markörer
 const HEAD_START = '<!-- SEO_HEAD -->'
 const HEAD_END = '<!-- /SEO_HEAD -->'
@@ -337,7 +360,7 @@ function injectHead(html, route) {
 
 let count = 0
 for (const route of routes) {
-  const html = injectHead(template, route)
+  const html = withBody(injectHead(template, route), canonicalUrl(route.path).slice(SITE.length))
   const outDir = route.path === '/'
     ? distDir
     : resolve(distDir, '.' + route.path)
@@ -372,6 +395,6 @@ const notFoundHead = head({ title: svLocale.notFound.seoTitle, description: svLo
 const notFoundHtml = template
   .replace(new RegExp(`${HEAD_START}[\\s\\S]*?${HEAD_END}`), `${HEAD_START}\n${notFoundHead}\n    ${HEAD_END}`)
   .replace(ROBOTS_RE, '<meta name="robots" content="noindex, follow" />')
-writeFileSync(resolve(distDir, '404.html'), notFoundHtml, 'utf8')
+writeFileSync(resolve(distDir, '404.html'), withBody(notFoundHtml, '/404/'), 'utf8')
 
 console.log(`[prerender] ✓ Skrev ${count} prerenderade sidor med unik canonical/title/description + sitemap.xml + 404.html`)

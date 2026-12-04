@@ -14,6 +14,12 @@ not-yet-done sections are against commit `6011679` and have shifted since.
 - **No review routine.** None existed any more (no cloud routine, no local scheduled task), so nothing needed killing. `fetch-reviews.mjs` is run by hand.
 - en/el indexing (§4) is not decided yet.
 
+**Phase 3 — static HTML done 2026-12-04** (code splitting, images and fonts still open):
+- `src/entry-server.tsx` renders `AppRoutes` (split out of `App.tsx`) with `StaticRouter`; `npm run build` builds it with `vite build --ssr` to `dist-ssr/`, and `scripts/prerender.mjs` puts each page's HTML in `<div id="root">` (all 22 pages + 404). Before: empty body; after: one H1, 21–33 internal links and 190–1 600 words per page without JS.
+- `src/main.tsx` hydrates the Swedish HTML. If the visitor has chosen en/el, or is on `/admin` (served with the home file), it clears the root and renders from scratch instead.
+- Footer year has `suppressHydrationWarning` (build year vs visit year at New Year).
+- Found by Semrush Site Audit 4/12, which only reached 5 of 22 pages (`docs/semrush-2026-12.md`). Verified in `vite preview`: no console errors on 8 pages, client navigation without reload, en reload and /admin render correctly.
+
 **Phase 1 — done:**
 - One set of head tags per page.
   - `SEO.tsx` is deleted. The new `src/lib/usePageMeta.ts` updates the prerendered tags in place.

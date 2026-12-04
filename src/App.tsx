@@ -17,10 +17,11 @@ import NotFound from './pages/NotFound'
 // inte tynger den vanliga hemsidan.
 const Admin = lazy(() => import('./pages/Admin'))
 
-export default function App() {
+// Rutterna delas av klienten (BrowserRouter, nedan) och förrenderingen
+// (StaticRouter i src/entry-server.tsx), så att den statiska HTML:en och den
+// hydrerade appen alltid bygger samma träd.
+export function AppRoutes() {
   return (
-    <HelmetProvider>
-      <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
@@ -44,6 +45,14 @@ export default function App() {
             }
           />
         </Routes>
+  )
+}
+
+export default function App() {
+  return (
+    <HelmetProvider>
+      <BrowserRouter>
+        <AppRoutes />
       </BrowserRouter>
     </HelmetProvider>
   )

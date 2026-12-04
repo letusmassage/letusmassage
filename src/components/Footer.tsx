@@ -88,7 +88,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-sky-800 pt-6 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-sky-500">
-          <p>© {year} Let Us Massage. {t('footer.rights')}.</p>
+          <p suppressHydrationWarning>© {year} Let Us Massage. {t('footer.rights')}.</p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <a href="/friskvard/" className="hover:text-sky-300 transition-colors">{t('nav.friskvard')}</a>
             <a href="/presentkort/" className="hover:text-sky-300 transition-colors">{t('nav.gifts')}</a>
