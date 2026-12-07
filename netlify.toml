@@ -64,3 +64,7 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Meddelar Bing (och därmed ChatGPT/Copilot) via IndexNow när en produktionsdeploy är ute.
+[[plugins]]
+  package = "./plugins/indexnow"
